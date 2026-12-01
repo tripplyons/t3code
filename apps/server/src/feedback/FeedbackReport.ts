@@ -84,6 +84,10 @@ export const MAX_REPORTS_PER_TURN = 3;
 // Reports from no turn, such as `t3 feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
+// One machine sends a problem (a subject and the failed call it follows) once in this long, so a
+// day's reports of a problem count machines. Repeats are kept here and not sent.
+export const REPEAT_REPORT_WINDOW_HOURS = 24;
+
 export class FeedbackLimitError extends Schema.TaggedError<FeedbackLimitError>()(
   "FeedbackLimitError",
   { scope: Schema.Literals(["turn", "hour", "cards"]) },
@@ -160,6 +164,20 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 thread show",
   "t3 feedback",
   "t3 feedback list",
+  "t3 workflow",
+  "t3 workflow start",
+  "t3 workflow list",
+  "t3 workflow show",
+  "t3 workflow resume",
+  "t3 workflow cancel",
+  "t3 workflow signal",
+  "t3 workflow withdraw",
+  "t3 workflow questions",
+  "t3 workflow hooks",
+  "t3 workflow store",
+  "t3 workflow store list",
+  "t3 workflow store set",
+  "t3 workflow store delete",
   "t3 up",
   "t3 status",
   "t3 service",

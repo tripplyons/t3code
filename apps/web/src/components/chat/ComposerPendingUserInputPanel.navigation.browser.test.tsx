@@ -320,6 +320,7 @@ function MultiSelectPanel({ onAdvance }: { onAdvance: () => void }) {
                 { label: "Tests", description: "Tests" },
               ],
               multiSelect: true,
+              required: true,
             },
           ],
         },
