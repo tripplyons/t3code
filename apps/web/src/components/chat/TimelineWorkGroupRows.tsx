@@ -264,8 +264,17 @@ function ExpandedWorkGroupEntries({
     const element = listRef.current?.getScrollableNode();
     if (!element) return;
     const updateLayout = () => {
-      const overflow = element.scrollHeight - element.clientHeight;
-      setFitsWithAllowance(overflow <= (fitsWithAllowance ? 0 : workGroupOverflowAllowance));
+      // Measure the max-height this render applied, not the client height. An
+      // ancestor can pin the group's height (a collapsing panel), so adding or
+      // removing the allowance changes no measurement, and a client-height test
+      // would flip on every commit. Both states compare content to the same base.
+      const appliedMaxHeight = Number.parseFloat(getComputedStyle(element).maxHeight);
+      if (Number.isFinite(appliedMaxHeight)) {
+        const allowanceApplied = fitsWithAllowance ? workGroupOverflowAllowance : 0;
+        setFitsWithAllowance(
+          element.scrollHeight <= appliedMaxHeight - allowanceApplied + workGroupOverflowAllowance,
+        );
+      }
       updateScrollFades();
     };
     updateLayout();

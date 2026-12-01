@@ -420,6 +420,38 @@ describe("MessagesTimeline work rows", () => {
     });
   });
 
+  it("keeps its height allowance steady when an ancestor caps the group", async () => {
+    // 13 rows are 312px: taller than the 288px base cap but within its 48px
+    // allowance. An ancestor that pins the scroller at the base height, as a
+    // collapsing panel does, must not make the allowance flip on every commit.
+    await using screen = await renderTimeline(
+      Array.from({ length: 13 }, (_, index) =>
+        work(`capped-tool-${index}`, {
+          tone: "tool",
+          itemType: "dynamic_tool",
+          label: `Tool ${index}`,
+          toolLifecycleStatus: "completed",
+        }),
+      ),
+    );
+    await click(
+      screen.container.querySelector<HTMLElement>('[data-timeline-row-kind="work-toggle"] button')!,
+    );
+    const group = screen.container.querySelector<HTMLElement>("[data-tool-group-scroll]")!;
+    await vi.waitFor(() => expect(getComputedStyle(group).maxHeight).toBe("336px"));
+    await new Promise<void>((resolve) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(group);
+      group.style.height = "288px";
+    });
+    // The measurement used to disagree with the applied limit here and throw
+    // React's maximum update depth error.
+    await vi.waitFor(() => expect(getComputedStyle(group).maxHeight).toBe("336px"));
+  });
+
   it("wraps a clipped notice in place and collapses it again", async () => {
     const notice = "MCP client failed to start. ".repeat(14).trim();
     const projectedItem = v2Item("system_notice", { message: notice, level: "warning" });
