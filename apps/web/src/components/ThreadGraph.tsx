@@ -112,11 +112,11 @@ const ThreadGraphCard = memo(function ThreadGraphCard(props: {
             style={{ width: size.width, height: size.height }}
             onClick={() => props.onOpen(thread)}
             // The canvas colour behind the text hides the edges that pass under a card.
-            className="absolute top-0 left-0 flex cursor-pointer flex-col items-center justify-center rounded-lg bg-background px-2 text-center outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="absolute top-0 left-0 flex cursor-pointer flex-col items-start justify-center rounded-lg bg-background px-2 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           />
         }
       >
-        <span className="flex max-w-full items-center justify-center gap-1.5">
+        <span className="flex max-w-full items-center gap-1.5">
           {dot ? (
             <span
               aria-hidden
@@ -145,7 +145,7 @@ const ThreadGraphCard = memo(function ThreadGraphCard(props: {
         {preview ? (
           <span
             className={cn(
-              "line-clamp-3 max-w-full leading-4 wrap-break-word text-muted-foreground group-data-[zoom=far]/graph:hidden",
+              "line-clamp-3 w-full leading-4 wrap-break-word text-muted-foreground group-data-[zoom=far]/graph:hidden",
               root ? "text-xs" : "text-2xs",
             )}
           >
