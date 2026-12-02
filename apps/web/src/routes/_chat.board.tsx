@@ -1,7 +1,7 @@
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import { isListedThreadLineage, isLiveSubagentShell } from "@t3tools/contracts";
 import { createFileRoute } from "@tanstack/react-router";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, type Msg, useGT, useMessages } from "gt-react";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 
@@ -33,11 +33,11 @@ import {
 import { useEnvironments } from "../state/environments";
 import { useThreadGraphStore } from "../threadGraphStore";
 
-const FORCE_LABEL: Record<GraphForceId, string> = {
-  linkDistance: msg("Link distance", { $context: "thread graph layout setting" }),
-  repulsion: msg("Repulsion", { $context: "thread graph layout setting" }),
-  projectPull: msg("Project grouping", { $context: "thread graph layout setting" }),
-  centerPull: msg("Center pull", { $context: "thread graph layout setting" }),
+const FORCE_LABEL: Record<GraphForceId, string | Msg> = {
+  linkDistance: msg({ context: "thread graph layout setting" })`Link distance`,
+  repulsion: msg({ context: "thread graph layout setting" })`Repulsion`,
+  projectPull: msg({ context: "thread graph layout setting" })`Project grouping`,
+  centerPull: msg({ context: "thread graph layout setting" })`Center pull`,
 };
 
 function GraphSettings() {
@@ -52,7 +52,7 @@ function GraphSettings() {
   return (
     <Popover>
       <PopoverTrigger
-        render={<Button size="icon-sm" variant="ghost" aria-label={gt("Graph settings")} />}
+        render={<Button size="icon-sm" variant="ghost" aria-label={gt`Graph settings`} />}
       >
         <SlidersHorizontalIcon />
       </PopoverTrigger>
@@ -137,10 +137,8 @@ function ThreadGraphPage() {
           <GraphSettings />
           <div className="w-44 min-w-0 sm:w-64">
             <Select value={projectKey} onValueChange={(value) => setProjectKey(value ?? "")}>
-              <SelectTrigger aria-label={gt("Filter graph by project")} className="w-full">
-                <SelectValue>
-                  {projectByKey.get(projectKey)?.title ?? gt("All projects")}
-                </SelectValue>
+              <SelectTrigger aria-label={gt`Filter graph by project`} className="w-full">
+                <SelectValue>{projectByKey.get(projectKey)?.title ?? gt`All projects`}</SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 <SelectItem value="">
@@ -162,7 +160,7 @@ function ThreadGraphPage() {
       </WorkspacePageHeader>
       {nodes.length === 0 ? (
         <p role="status" className="p-4 text-sm text-muted-foreground sm:p-6">
-          {bootstrapped ? gt("No active threads found.") : gt("Loading threads…")}
+          {bootstrapped ? gt`No active threads found.` : gt`Loading threads…`}
         </p>
       ) : (
         <ThreadGraph nodes={nodes} projectByKey={projectByKey} forces={forces} />

@@ -100,7 +100,7 @@ const ThreadGraphCard = memo(function ThreadGraphCard(props: {
   const root = node.kind === "thread";
   const settled = thread.settledOverride === "settled";
   const size = GRAPH_NODE_SIZE[node.kind];
-  const projectTitle = project?.title ?? gt("Unknown project");
+  const projectTitle = project?.title ?? gt`Unknown project`;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -349,7 +349,7 @@ export function ThreadGraph(props: {
     <div
       ref={viewportRef}
       role="group"
-      aria-label={gt("Thread graph")}
+      aria-label={gt`Thread graph`}
       data-workspace-area="board"
       data-workspace-order={0.5}
       tabIndex={-1}
@@ -425,7 +425,7 @@ export function ThreadGraph(props: {
         <Button
           size="icon-sm"
           variant="outline"
-          aria-label={gt("Zoom out")}
+          aria-label={gt`Zoom out`}
           onClick={() => zoomCentered(1 / 1.3)}
         >
           <MinusIcon />
@@ -433,7 +433,7 @@ export function ThreadGraph(props: {
         <Button
           size="icon-sm"
           variant="outline"
-          aria-label={gt("Zoom in")}
+          aria-label={gt`Zoom in`}
           onClick={() => zoomCentered(1.3)}
         >
           <PlusIcon />
@@ -441,7 +441,7 @@ export function ThreadGraph(props: {
         <Button
           size="icon-sm"
           variant="outline"
-          aria-label={gt("Fit graph to view")}
+          aria-label={gt`Fit graph to view`}
           onClick={() => {
             memory.autoFit = true;
             fitView();

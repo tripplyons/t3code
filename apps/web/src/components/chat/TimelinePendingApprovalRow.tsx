@@ -4,11 +4,11 @@ import {
   PUSH_HOOKS_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { msg, T, useMessages } from "gt-react";
+import { msg, T, useMessages, type Msg } from "gt-react";
 import { ShieldIcon } from "lucide-react";
 import { memo, use } from "react";
 import { type PendingApproval } from "../../session-logic";
-import { boardApprovalChoices } from "../threadBoard";
+import { type ApprovalChoice, boardApprovalChoices } from "../threadBoard";
 import { InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ApprovalText } from "./ApprovalText";
@@ -25,7 +25,7 @@ const APPROVAL_PRESENTATION = {
   command: {
     icon: "terminal",
     label: msg("Command approval"),
-    detailLabel: msg("Command", { $context: "noun, shell command awaiting approval" }),
+    detailLabel: msg({ context: "noun, shell command awaiting approval" })`Command`,
   },
   "file-change": {
     icon: "square-pen",
@@ -45,7 +45,7 @@ const APPROVAL_PRESENTATION = {
   },
 } satisfies Record<
   PendingApproval["requestKind"],
-  { icon: WorkEntryIconName; label: string; detailLabel: string }
+  { icon: WorkEntryIconName; label: string; detailLabel: string | Msg }
 >;
 
 export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalRow({
@@ -64,7 +64,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   const shortcutKeys =
     approvalShortcutRequestId === approval.requestId
       ? new Map(
-          boardApprovalChoices(approval.options ?? DEFAULT_APPROVAL_OPTIONS).map(
+          boardApprovalChoices<ApprovalChoice>(approval.options ?? DEFAULT_APPROVAL_OPTIONS).map(
             (option, index) => [option.decision, String(index + 1)],
           ),
         )

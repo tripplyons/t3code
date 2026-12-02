@@ -65,7 +65,7 @@ export function CodexVoiceConfiguration({
       <DialogPopup className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {active ? gt("Manage Codex dictation") : gt("Use Codex for dictation?")}
+            {active ? gt`Manage Codex dictation` : gt`Use Codex for dictation?`}
           </DialogTitle>
           <DialogDescription>
             {cloudSpeechDisclosure("codex", environment.label, messages)}
@@ -74,32 +74,24 @@ export function CodexVoiceConfiguration({
         <DialogPanel>
           {!connected ? (
             <p>
-              {gt("Connect to {environment} with dictation access to continue.", {
-                environment: environment.label,
-              })}
+              {gt`Connect to ${{ environment: environment.label }} with dictation access to continue.`}
             </p>
           ) : AsyncResult.isFailure(presence) ? (
             <Button size="sm" variant="outline" onClick={refresh}>
-              {gt("Retry loading Codex sign-ins")}
+              {gt`Retry loading Codex sign-ins`}
             </Button>
           ) : !AsyncResult.isSuccess(presence) || !presence.value ? (
-            <p role="status">{gt("Checking Codex sign-ins…")}</p>
+            <p role="status">{gt`Checking Codex sign-ins…`}</p>
           ) : signedIn === undefined ? (
-            <p>
-              {gt("Update {environment} to use Codex dictation.", {
-                environment: environment.label,
-              })}
-            </p>
+            <p>{gt`Update ${{ environment: environment.label }} to use Codex dictation.`}</p>
           ) : signedIn.length === 0 ? (
             <p>
-              {gt("Sign in to Codex with ChatGPT on {environment} to use Codex dictation.", {
-                environment: environment.label,
-              })}
+              {gt`Sign in to Codex with ChatGPT on ${{ environment: environment.label }} to use Codex dictation.`}
             </p>
           ) : (
             <div className="grid gap-2">
               <span id={labelId} className="font-medium text-sm">
-                {gt("Codex sign-in")}
+                {gt`Codex sign-in`}
               </span>
               <RadioGroup
                 aria-labelledby={labelId}
@@ -125,14 +117,14 @@ export function CodexVoiceConfiguration({
                 })}
               </RadioGroup>
               <p className="text-sm text-muted-foreground">
-                {gt("This choice applies only to this device.")}
+                {gt`This choice applies only to this device.`}
               </p>
             </div>
           )}
         </DialogPanel>
         <DialogFooter>
           <Button type="button" size="sm" variant="outline" onClick={close}>
-            {gt("Cancel")}
+            {gt`Cancel`}
           </Button>
           {connected && signedIn && signedIn.length > 0 && (
             <Button
@@ -150,7 +142,7 @@ export function CodexVoiceConfiguration({
                 close();
               }}
             >
-              {active ? gt("Save") : gt("Use Codex")}
+              {active ? gt`Save` : gt`Use Codex`}
             </Button>
           )}
         </DialogFooter>
