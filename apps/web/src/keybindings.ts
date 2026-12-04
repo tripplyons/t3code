@@ -232,7 +232,6 @@ function matchShortcutCommand(
   return null;
 }
 
-/** App shortcuts use the primary environment; script shortcuts belong to the active project. */
 export function resolveChatShortcutCommand(
   event: ShortcutEventLike,
   primaryKeybindings: ResolvedKeybindingsConfig,

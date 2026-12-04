@@ -16,7 +16,6 @@ import {
   type OrchestrationV2ProviderRef,
   type OrchestrationV2ProviderRetry,
   type OrchestrationV2ProviderSession,
-  OrchestrationV2PendingBackgroundTask,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ProviderTurn,
   type OrchestrationV2RuntimeRequest,
@@ -81,28 +80,12 @@ import {
   materializePiT3McpExtension,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
-import {
-  PI_BACKGROUND_TASKS_STATUS_KEY,
-  PI_FILE_CHANGE_TOOLS,
-  PI_T3_SERVICE_TIER_COMMAND,
-} from "./mcpExtensionSource.ts";
+import { PI_FILE_CHANGE_TOOLS, PI_T3_SERVICE_TIER_COMMAND } from "./mcpExtensionSource.ts";
 import { PI_STANDARD_SERVICE_TIER } from "./modelCapabilities.ts";
 
 export const PI_PROVIDER = ProviderDriverKind.make("pi");
 const PI_DRIVER_KIND = PI_PROVIDER;
 const DEFAULT_PI_SETTINGS = Schema.decodeSync(PiSettings)({});
-
-// The T3 bridge reports native-session background rosters as a reserved status.
-const decodeBackgroundStatus = Schema.decodeUnknownOption(
-  Schema.Struct({
-    statusText: Schema.fromJsonString(
-      Schema.Struct({
-        sessionFile: Schema.String,
-        tasks: Schema.Array(OrchestrationV2PendingBackgroundTask),
-      }),
-    ),
-  }),
-);
 
 // Inherit Pi's configured defaultProvider/defaultModel without calling set_model.
 const PI_INHERIT_MODEL_SLUG = "default";
@@ -663,11 +646,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
       // Pi can settle immediately after dialog response; serialize so terminal cannot overtake request resolution.
       const sessionEventPermit = yield* Semaphore.make(1);
       let threadState: PiThreadState | null = null;
-      // Startup and session-switch snapshots can arrive before the app binding exists.
-      const backgroundRosters = new Map<
-        string,
-        ReadonlyArray<OrchestrationV2PendingBackgroundTask>
-      >();
       let registrationAttempted = initialSessionPath !== undefined;
       let registrationInProgress = false;
       let lastNativeThreadId: string | null = initialSessionPath ?? null;
@@ -2309,18 +2287,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         }
         // A native wake may wait for a turn owner; status belongs to the live session immediately.
         if (event["type"] === "extension_ui_request" && event["method"] === "setStatus") {
-          if (event["statusKey"] !== PI_BACKGROUND_TASKS_STATUS_KEY) {
-            yield* updateExtensionStatus(event);
-            return;
-          }
-          const status = decodeBackgroundStatus(event);
-          if (Option.isNone(status)) return;
-          const { sessionFile, tasks } = status.value.statusText;
-          backgroundRosters.set(sessionFile, tasks);
-          const state = threadState;
-          if (state?.providerThread.nativeThreadRef?.nativeId === sessionFile) {
-            yield* updateProviderThread(state, { pendingBackgroundTasks: tasks });
-          }
+          yield* updateExtensionStatus(event);
           return;
         }
         // Model hooks can show dialogs before turn ownership; keep requests session-scoped and buffer output.
@@ -2955,13 +2922,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                   protocolError("Pi transport closed during rollback"),
                 );
               pendingWake = null;
-              backgroundRosters.clear();
-              if (
-                state !== null &&
-                (state.providerThread.pendingBackgroundTasks?.length ?? 0) > 0
-              ) {
-                yield* updateProviderThread(state, { pendingBackgroundTasks: [] });
-              }
               const interrupted = state?.activeTurn?.interrupted === true;
               if (state?.activeTurn != null) {
                 state.activeTurn.failure = interrupted
@@ -3287,7 +3247,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                     ? { nativeConversationHeadRef: null, contextUsage: null }
                     : {}),
                   status: "idle",
-                  pendingBackgroundTasks: backgroundRosters.get(nativeId) ?? [],
                   updatedAt: createdAt,
                 }
               : {
@@ -3307,7 +3266,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                   lastRunOrdinal: null,
                   handoffIds: [],
                   forkedFrom: null,
-                  pendingBackgroundTasks: backgroundRosters.get(nativeId) ?? [],
+                  pendingBackgroundTasks: [],
                   createdAt,
                   updatedAt: createdAt,
                 };
@@ -3484,18 +3443,11 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         events: Stream.fromQueue(events),
         backgroundTasksEndWithProcess: true,
         // An async pi-subagents run dies with the Pi process, so the session stays loaded for it.
-        hasPendingBackgroundWork: Effect.sync(
-          () =>
-            pendingWake !== null ||
-            piAsyncRuns.size > 0 ||
-            (threadState?.providerThread.pendingBackgroundTasks?.length ?? 0) > 0,
-        ),
+        hasPendingBackgroundWork: Effect.sync(() => pendingWake !== null || piAsyncRuns.size > 0),
         hasPendingBackgroundWorkForThread: (providerThread, probe) =>
           Effect.sync(
             () =>
               (pendingWake !== null && pendingWake.state.providerThread.id === providerThread.id) ||
-              (backgroundRosters.get(providerThread.nativeThreadRef?.nativeId ?? "")?.length ?? 0) >
-                0 ||
               (probe?.includeSubagents === true &&
                 [...piAsyncRuns.values()].some(
                   (run) => run.turn.turnInput.providerThread.id === providerThread.id,
@@ -3668,9 +3620,6 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                 state.providerThread = {
                   ...turnInput.providerThread,
                   nativeThreadRef: state.providerThread.nativeThreadRef,
-                  pendingBackgroundTasks:
-                    backgroundRosters.get(state.providerThread.nativeThreadRef?.nativeId ?? "") ??
-                    [],
                 };
                 state.activeTurn = activeTurn;
                 activeTurn.adoptedWake = wake !== null && !continuation;

@@ -755,6 +755,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   ::after {
     outline-offset: -2px;
   }
+  /* Base UI's modal backdrop takes no className; below popups (z-130) but above sticky headers. */
+  [data-base-ui-inert]:has(+ [data-slot$="-positioner"]) {
+    z-index: 129;
+  }
   :where([data-slot="menu-popup"], [data-slot="select-popup"], [data-slot="popover-popup"]):focus,
   :where(
     [data-slot="menu-popup"],
@@ -1617,15 +1621,6 @@ html[data-theme-id] [data-app-sidebar] {
 
   @variant dark {
     border-color: color-mix(in srgb, var(--contrast-sidebar-foreground) 8%, transparent);
-  }
-}
-
-/* The board's thread list is a panel edge like the sidebar's, not a card border. */
-html[data-theme-id] [data-board-nav] {
-  border-color: color-mix(in srgb, var(--contrast-foreground) 10%, transparent);
-
-  @variant dark {
-    border-color: color-mix(in srgb, var(--contrast-foreground) 8%, transparent);
   }
 }
 

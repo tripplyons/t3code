@@ -6,9 +6,8 @@ import {
   TurnItemId,
   type OrchestrationV2ThreadProjection,
 } from "@t3tools/contracts";
-import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/pending-user-input";
 import { makeThreadRequestsResolvedAnnouncer } from "@t3tools/client-runtime/state/thread-requests";
-import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -21,7 +20,6 @@ import { act, fakeTimers, render } from "../../../test/render";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { makeThreadProjectionFixture } from "../../test-fixtures";
 import { toastManager } from "../ui/toast";
-import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { usePendingThreadRequests, usePendingUserInputDraft } from "./usePendingThreadRequests";
 
 const threadRef = { environmentId: EnvironmentId.make("env"), threadId: ThreadId.make("thread") };
@@ -300,72 +298,4 @@ it("isolates drafts by environment, thread and request and discards only resolve
       index === 0 ? undefined : `Answer ${index}`,
     );
   }
-});
-
-function MultiSelectPanel({ onAdvance }: { onAdvance: () => void }) {
-  const [answers, setAnswers] = useState<Record<string, PendingUserInputDraftAnswer>>({});
-  return (
-    <ComposerPendingUserInputPanel
-      pendingUserInputs={[
-        {
-          ...prompt,
-          questions: [
-            {
-              id: "checks",
-              header: "Checks",
-              question: "Which checks?",
-              options: [
-                { label: "Lint", description: "Lint" },
-                { label: "Types", description: "Types" },
-                { label: "Tests", description: "Tests" },
-              ],
-              multiSelect: true,
-              required: true,
-            },
-          ],
-        },
-      ]}
-      cwd={undefined}
-      threadRef={threadRef}
-      respondingRequestIds={[]}
-      answers={answers}
-      questionIndex={0}
-      onToggleOption={(questionId, value) =>
-        setAnswers((current) => {
-          const selected = current[questionId]?.selectedOptionValues ?? [];
-          return {
-            ...current,
-            [questionId]: {
-              selectedOptionValues: selected.includes(value)
-                ? selected.filter((entry) => entry !== value)
-                : [...selected, value],
-            },
-          };
-        })
-      }
-      onAdvance={onAdvance}
-      onDismiss={() => {}}
-    />
-  );
-}
-
-it("submits a multi-select answer on Enter once an option is chosen, even from a focused option", async () => {
-  const onAdvance = vi.fn();
-  await using screen = await render(<MultiSelectPanel onAdvance={onAdvance} />);
-  await userEvent.keyboard("{Enter}");
-  expect(onAdvance).not.toHaveBeenCalled();
-
-  await userEvent.keyboard("13");
-  await expect
-    .element(screen.getByRole("button", { name: /Tests/ }))
-    .toHaveAttribute("aria-pressed", "true");
-  await userEvent.keyboard("{Enter}");
-  expect(onAdvance).toHaveBeenCalledTimes(1);
-
-  await userEvent.click(screen.getByRole("button", { name: /Types/ }));
-  await userEvent.keyboard("{Enter}");
-  expect(onAdvance).toHaveBeenCalledTimes(2);
-  await expect
-    .element(screen.getByRole("button", { name: /Types/ }))
-    .toHaveAttribute("aria-pressed", "true");
 });
