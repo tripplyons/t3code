@@ -6,7 +6,7 @@ import {
 import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
 import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
-import { Button, InlineButton } from "../ui/button";
+import { Button } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuPopup, MenuShortcut, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";
@@ -14,7 +14,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import type { Unresolved } from "~/i18n/messages";
 
 interface ComposerPendingApprovalActionsProps {
-  presentation?: "composer" | "inline";
   requestId: RuntimeRequestId;
   isResponding: boolean;
   canRespond: boolean;
@@ -45,7 +44,6 @@ export const DEFAULT_APPROVAL_OPTIONS = [
 ] satisfies ReadonlyArray<Unresolved<ProviderApprovalOption>>;
 
 export const ComposerPendingApprovalActions = memo(function ComposerPendingApprovalActions({
-  presentation = "composer",
   requestId,
   isResponding,
   canRespond,
@@ -82,33 +80,22 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
         const content = (
           <>
             {option.warning ? <TriangleAlertIcon className="size-3 shrink-0" /> : null}
-            <span className={presentation === "inline" ? "whitespace-normal" : "max-w-40 truncate"}>
-              {option.label}
-            </span>
+            <span>{option.label}</span>
             {shortcutKeys?.has(option.decision) ? (
               <Kbd>{shortcutKeys.get(option.decision)}</Kbd>
             ) : null}
           </>
         );
-        const button =
-          presentation === "inline" ? (
-            <InlineButton
-              key={option.decision}
-              {...buttonProps}
-              tone={option.decision === "accept" ? "default" : "muted"}
-            >
-              {content}
-            </InlineButton>
-          ) : (
-            <Button
-              key={option.decision}
-              {...buttonProps}
-              size="xs"
-              variant={option.decision === "accept" ? "default" : "outline"}
-            >
-              {content}
-            </Button>
-          );
+        const button = (
+          <Button
+            key={option.decision}
+            {...buttonProps}
+            size="sm-multiline"
+            variant={option.decision === "accept" ? "default" : "outline"}
+          >
+            {content}
+          </Button>
+        );
         return option.warning ? (
           <SharedTooltipTrigger key={option.decision} render={button} label={option.warning} />
         ) : (
@@ -120,18 +107,10 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
           <MenuTrigger
             disabled={disabled || isResponding || !canRespond}
             render={
-              presentation === "inline" ? (
-                <InlineButton tone="muted" aria-label={gt`More approval options`} />
-              ) : (
-                <Button size="icon-xs" variant="outline" aria-label={gt`More approval options`} />
-              )
+              <Button size="icon-sm" variant="outline" aria-label={gt`More approval options`} />
             }
           >
-            {presentation === "inline" ? (
-              gt({ context: "button that opens more approval options" })`More`
-            ) : (
-              <EllipsisIcon />
-            )}
+            <EllipsisIcon />
           </MenuTrigger>
           <MenuPopup {...composerFloatingLayerProps} side="top" align="end" width="content">
             {moreOptions.map((option) => {
